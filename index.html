@@ -2,28 +2,30 @@
 <html lang="id" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sistem Presensi & Monitoring Kegiatan</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Sistem Presensi Kegiatan</title>
     <link rel="icon" type="image/jpeg" href="logokmm.jpeg">
     <link rel="apple-touch-icon" href="logokmm.jpeg">
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Alpine.js CDN -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <!-- Chart.js CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Alpine.js CDN (versi terkunci) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+    <!-- Chart.js CDN (versi terkunci) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <!-- Google Fonts Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        body { 
-            font-family: 'Plus Jakarta Sans', sans-serif; 
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
-        /* Hilangkan panah default pada input number agar bersih */
-        input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { 
-            -webkit-appearance: none; 
-            margin: 0; 
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
         input[type=number] {
             -moz-appearance: textfield;
@@ -35,19 +37,19 @@
     <!-- Header & Navbar Utama -->
     <header class="bg-emerald-900 text-white shadow-lg sticky top-0 z-30 border-b border-emerald-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex justify-between items-center gap-3">
-            
-            <!-- Logo Tanpa Kotak / Trigger Hidden Admin (5x Klik) -->
+
+            <!-- Trigger Hidden Admin (5x Klik) -->
             <div class="flex items-center gap-3 cursor-pointer group" @click="handleLogoClick()">
                 <img src="logokmm.jpeg" alt="Logo KMM" class="w-10 h-10 sm:w-11 sm:h-11 object-contain drop-shadow-md group-active:scale-95 transition-transform">
                 <div>
-                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">Sistem Presensi & Monitoring</h1>
+                    <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight">Sistem Presensi Kegiatan</h1>
                     <p class="text-[11px] sm:text-xs text-emerald-300 font-medium">KMM Daerah Karanganyar Barat</p>
                 </div>
             </div>
 
             <!-- Tombol Status Admin -->
             <div class="flex items-center gap-2">
-                <button @click="fetchServerData()" title="Segarkan Data" class="p-2 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 transition active:scale-95">
+                <button type="button" @click="fetchServerData()" title="Segarkan Data" class="p-2 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 text-emerald-100 transition active:scale-95">
                     <svg class="w-4 h-4 sm:w-5 sm:h-5" :class="loading ? 'animate-spin' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
                     </svg>
@@ -56,10 +58,10 @@
                 <template x-if="isAdmin">
                     <div class="flex items-center gap-2">
                         <span class="hidden sm:inline-flex bg-amber-400 text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-sm">ADMIN</span>
-                        <button @click="openAddActivityModal()" class="bg-amber-400 hover:bg-amber-300 text-emerald-950 px-3 py-2 rounded-xl text-xs font-bold shadow transition active:scale-95 flex items-center gap-1">
+                        <button type="button" @click="openAddActivityModal()" class="bg-amber-400 hover:bg-amber-300 text-emerald-950 px-3 py-2 rounded-xl text-xs font-bold shadow transition active:scale-95 flex items-center gap-1">
                             <span>+ Kegiatan</span>
                         </button>
-                        <button @click="logoutAdmin()" class="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-2 rounded-xl text-xs font-semibold transition active:scale-95">
+                        <button type="button" @click="logoutAdmin()" class="bg-rose-600 hover:bg-rose-500 text-white px-2.5 py-2 rounded-xl text-xs font-semibold transition active:scale-95">
                             Keluar
                         </button>
                     </div>
@@ -67,21 +69,21 @@
             </div>
         </div>
 
-        <!-- Navbar Desktop (Tersembunyi di Mobile, Diganti Bottom Nav) -->
+        <!-- Navbar Desktop -->
         <div class="hidden md:block bg-emerald-950/60 border-t border-emerald-800/80">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex space-x-2">
-                <button @click="activeTab = 'beranda'" 
+                <button type="button" @click="activeTab = 'beranda'"
                     :class="activeTab === 'beranda' ? 'border-b-2 border-amber-400 text-amber-300 font-bold bg-emerald-900/50' : 'text-emerald-200 hover:text-white'"
                     class="py-3 px-5 text-sm transition">
                     Beranda & Presensi
                 </button>
-                <button @click="activeTab = 'monitoring'" 
+                <button type="button" @click="activeTab = 'monitoring'"
                     :class="activeTab === 'monitoring' ? 'border-b-2 border-amber-400 text-amber-300 font-bold bg-emerald-900/50' : 'text-emerald-200 hover:text-white'"
                     class="py-3 px-5 text-sm transition">
                     Monitoring Kegiatan
                 </button>
                 <template x-if="isAdmin">
-                    <button @click="switchToEvaluasi()" 
+                    <button type="button" @click="switchToEvaluasi()"
                         :class="activeTab === 'evaluasi' ? 'border-b-2 border-amber-400 text-amber-300 font-bold bg-emerald-900/50' : 'text-emerald-200 hover:text-white'"
                         class="py-3 px-5 text-sm transition flex items-center gap-1.5">
                         Evaluasi & Grafik
@@ -102,7 +104,7 @@
 
         <!-- TAB 1: BERANDA & PRESENSI -->
         <div x-show="!loading && activeTab === 'beranda'" class="space-y-6">
-            
+
             <!-- Card Filter Wilayah -->
             <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/90">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
@@ -150,13 +152,11 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                     <template x-for="act in activities" :key="act.id">
                         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 hover:border-emerald-300 hover:shadow-md transition flex flex-col justify-between overflow-hidden">
-                            
+
                             <div class="p-5 space-y-3">
-                                <!-- Baris Atas: Tempat & Status Pengisian Kelompok -->
                                 <div class="flex items-start justify-between gap-2">
                                     <span class="text-[11px] font-bold uppercase tracking-wide bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-200/80" x-text="act.tempat"></span>
-                                    
-                                    <!-- Badge Status Dinamis -->
+
                                     <template x-if="selectedDesa && selectedKelompok">
                                         <div>
                                             <template x-if="getPresensiRecord(act.id, selectedDesa, selectedKelompok)">
@@ -175,10 +175,8 @@
                                     </template>
                                 </div>
 
-                                <!-- Judul Kegiatan -->
                                 <h4 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug" x-text="act.nama"></h4>
 
-                                <!-- Hari & Tanggal -->
                                 <div class="flex items-center gap-2 text-xs text-slate-600 font-medium">
                                     <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
@@ -186,7 +184,6 @@
                                     <span x-text="act.waktu"></span>
                                 </div>
 
-                                <!-- Box Identitas Kelompok Terpilih -->
                                 <div class="pt-2 border-t border-slate-100">
                                     <template x-if="selectedDesa && selectedKelompok">
                                         <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70 space-y-1.5">
@@ -208,20 +205,19 @@
                                 </div>
                             </div>
 
-                            <!-- Tombol Aksi -->
                             <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100">
-                                <button @click="openPresensiModal(act)" 
+                                <button type="button" @click="openPresensiModal(act)"
                                     :disabled="!selectedDesa || !selectedKelompok"
-                                    :class="(!selectedDesa || !selectedKelompok) 
-                                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed' 
-                                        : (getPresensiRecord(act.id, selectedDesa, selectedKelompok) 
-                                            ? 'bg-emerald-800 hover:bg-emerald-700 text-white shadow-sm' 
+                                    :class="(!selectedDesa || !selectedKelompok)
+                                        ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                                        : (getPresensiRecord(act.id, selectedDesa, selectedKelompok)
+                                            ? 'bg-emerald-800 hover:bg-emerald-700 text-white shadow-sm'
                                             : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm')"
                                     class="w-full font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition active:scale-[0.99] flex items-center justify-center gap-2">
-                                    <span x-text="(!selectedDesa || !selectedKelompok) 
-                                        ? 'Pilih Desa & Kelompok Dulu' 
-                                        : (getPresensiRecord(act.id, selectedDesa, selectedKelompok) 
-                                            ? 'Edit Presensi ' + selectedKelompok 
+                                    <span x-text="(!selectedDesa || !selectedKelompok)
+                                        ? 'Pilih Desa & Kelompok Dulu'
+                                        : (getPresensiRecord(act.id, selectedDesa, selectedKelompok)
+                                            ? 'Edit Presensi ' + selectedKelompok
                                             : 'Isi Presensi ' + selectedKelompok)"></span>
                                 </button>
                             </div>
@@ -245,7 +241,6 @@
                         <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Monitoring Status Kehadiran</h2>
                         <p class="text-xs sm:text-sm text-slate-500">Pantau kelengkapan laporan presensi setiap kelompok per kegiatan.</p>
                     </div>
-                    <!-- Filter Kegiatan di Monitoring -->
                     <select x-model="monitoringFilterActId" class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-slate-50 focus:ring-2 focus:ring-emerald-600 outline-none">
                         <option value="all">Tampilkan Semua Kegiatan</option>
                         <template x-for="act in activities" :key="act.id">
@@ -257,19 +252,17 @@
                 <div class="space-y-6">
                     <template x-for="act in filteredMonitoringActivities" :key="act.id">
                         <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-sm bg-white">
-                            <!-- Header Kartu Kegiatan Monitoring -->
                             <div class="bg-emerald-950 text-white px-5 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                                 <div>
                                     <h3 class="font-bold text-base sm:text-lg text-white" x-text="act.nama"></h3>
                                     <p class="text-xs text-emerald-300 mt-0.5" x-text="act.waktu + ' • ' + act.tempat"></p>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    <span class="bg-amber-400 text-emerald-950 text-xs font-extrabold px-3 py-1 rounded-full" 
+                                    <span class="bg-amber-400 text-emerald-950 text-xs font-extrabold px-3 py-1 rounded-full"
                                           x-text="getFilledCount(act.id) + ' / ' + getTotalKelompokCount() + ' Kelompok'"></span>
                                 </div>
                             </div>
-                            
-                            <!-- Grid Desa & Kelompok -->
+
                             <div class="p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50/60">
                                 <template x-for="(kelList, desaName) in masterWilayah" :key="desaName">
                                     <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
@@ -282,7 +275,7 @@
                                                 <li class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 border border-slate-100">
                                                     <span class="font-semibold text-slate-700 truncate" x-text="kel" :title="kel"></span>
                                                     <template x-if="getPresensiRecord(act.id, desaName, kel)">
-                                                        <span class="shrink-0 bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md font-bold text-[10px]" 
+                                                        <span class="shrink-0 bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md font-bold text-[10px]"
                                                               x-text="'H:' + getPresensiRecord(act.id, desaName, kel).hadir + ' I:' + getPresensiRecord(act.id, desaName, kel).izin + ' A:' + getPresensiRecord(act.id, desaName, kel).alfa"></span>
                                                     </template>
                                                     <template x-if="!getPresensiRecord(act.id, desaName, kel)">
@@ -303,30 +296,27 @@
         <!-- TAB 3: EVALUASI & GRAFIK (ADMIN ONLY) -->
         <div x-show="!loading && activeTab === 'evaluasi' && isAdmin" class="space-y-6">
             <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200 space-y-6">
-                
-                <!-- Header & Kontrol Filter Evaluasi -->
+
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
                     <div>
                         <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Evaluasi & Rekapitulasi Presensi</h2>
                         <p class="text-xs sm:text-sm text-slate-500">Analisis total dan persentase kehadiran berdasarkan kegiatan maupun periode bulan.</p>
                     </div>
 
-                    <!-- Mode Switcher & Dropdown Pilihan -->
                     <div class="flex flex-col sm:flex-row gap-2.5">
                         <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
-                            <button @click="evalMode = 'kegiatan'; $nextTick(() => renderCharts())" 
+                            <button type="button" @click="evalMode = 'kegiatan'; $nextTick(() => renderCharts())"
                                 :class="evalMode === 'kegiatan' ? 'bg-emerald-800 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
                                 class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">
                                 Per Kegiatan
                             </button>
-                            <button @click="evalMode = 'bulan'; $nextTick(() => renderCharts())" 
+                            <button type="button" @click="evalMode = 'bulan'; $nextTick(() => renderCharts())"
                                 :class="evalMode === 'bulan' ? 'bg-emerald-800 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'"
                                 class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">
                                 Per Bulan
                             </button>
                         </div>
 
-                        <!-- Pilihan Kegiatan -->
                         <template x-if="evalMode === 'kegiatan'">
                             <select x-model="selectedEvalActivity" @change="renderCharts()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
                                 <option value="all">Semua Kegiatan (Gabungan)</option>
@@ -336,7 +326,6 @@
                             </select>
                         </template>
 
-                        <!-- Pilihan Bulan -->
                         <template x-if="evalMode === 'bulan'">
                             <select x-model="selectedEvalMonth" @change="renderCharts()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold bg-white focus:ring-2 focus:ring-emerald-600 outline-none">
                                 <option value="all">Semua Bulan</option>
@@ -348,7 +337,6 @@
                     </div>
                 </div>
 
-                <!-- Kartu Statistik Total & Persentase -->
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
                     <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                         <p class="text-xs font-semibold text-slate-500">Total Peserta Tercatat</p>
@@ -381,7 +369,6 @@
                     </div>
                 </div>
 
-                <!-- Grafik Visual -->
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
                         <h3 class="text-sm font-extrabold text-slate-800 mb-4 text-center">Proporsi Persentase Kehadiran</h3>
@@ -397,7 +384,6 @@
                     </div>
                 </div>
 
-                <!-- Tabel Rekapitulasi Detail -->
                 <div class="border border-slate-200 rounded-2xl overflow-hidden">
                     <div class="bg-slate-100 px-5 py-3.5 border-b border-slate-200">
                         <h3 class="text-sm font-extrabold text-slate-800" x-text="evalMode === 'kegiatan' ? 'Tabel Rekapitulasi per Kegiatan' : 'Tabel Rekapitulasi per Bulan'"></h3>
@@ -440,10 +426,10 @@
 
     </main>
 
-    <!-- BOTTOM NAVIGATION BAR (KHUSUS MOBILE SEPERTI APLIKASI NATIVE) -->
+    <!-- BOTTOM NAVIGATION BAR (MOBILE) -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_15px_rgba(0,0,0,0.05)]">
         <div class="grid h-16" :class="isAdmin ? 'grid-cols-3' : 'grid-cols-2'">
-            <button @click="activeTab = 'beranda'" 
+            <button type="button" @click="activeTab = 'beranda'"
                 :class="activeTab === 'beranda' ? 'text-emerald-800 font-extrabold' : 'text-slate-400 font-medium'"
                 class="flex flex-col items-center justify-center gap-1 transition active:scale-95">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -452,7 +438,7 @@
                 <span class="text-[11px]">Presensi</span>
             </button>
 
-            <button @click="activeTab = 'monitoring'" 
+            <button type="button" @click="activeTab = 'monitoring'"
                 :class="activeTab === 'monitoring' ? 'text-emerald-800 font-extrabold' : 'text-slate-400 font-medium'"
                 class="flex flex-col items-center justify-center gap-1 transition active:scale-95">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -462,7 +448,7 @@
             </button>
 
             <template x-if="isAdmin">
-                <button @click="switchToEvaluasi()" 
+                <button type="button" @click="switchToEvaluasi()"
                     :class="activeTab === 'evaluasi' ? 'text-emerald-800 font-extrabold' : 'text-slate-400 font-medium'"
                     class="flex flex-col items-center justify-center gap-1 transition active:scale-95">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -480,30 +466,30 @@
         <div @click.away="showLoginModal = false" class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden p-6 space-y-4">
             <div class="flex justify-between items-center">
                 <h3 class="font-extrabold text-lg text-slate-900">Autentikasi Admin</h3>
-                <button @click="showLoginModal = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+                <button type="button" @click="showLoginModal = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
             </div>
             <p class="text-xs text-slate-500">Masukkan password admin untuk mengelola kegiatan dan melihat evaluasi.</p>
             <form @submit.prevent="submitAdminLogin()" class="space-y-4">
-                <input type="password" x-model="adminPasswordInput" placeholder="Password Admin..." class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" required>
+                <input type="password" x-model="adminPasswordInput" autocomplete="current-password" placeholder="Password Admin..." class="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" required>
                 <div class="flex justify-end gap-2">
                     <button type="button" @click="showLoginModal = false" class="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold">Batal</button>
-                    <button type="submit" class="px-5 py-2.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow">Masuk</button>
+                    <button type="submit" :disabled="submitting" class="px-5 py-2.5 bg-emerald-800 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow disabled:opacity-50">Masuk</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- MODAL: TAMBAH KEGIATAN (OTOMATIS NAMA HARI DARI TANGGAL) -->
+    <!-- MODAL: TAMBAH KEGIATAN -->
     <div x-show="showAddModal" style="display: none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div @click.away="showAddModal = false" class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden p-6 space-y-4">
             <div class="flex justify-between items-center">
                 <h3 class="font-extrabold text-lg text-slate-900">Tambah Kegiatan Baru</h3>
-                <button @click="showAddModal = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+                <button type="button" @click="showAddModal = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
             </div>
             <form @submit.prevent="saveNewActivity()" class="space-y-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Nama Kegiatan</label>
-                    <input type="text" x-model="formActivity.nama" placeholder="Contoh: Pengajian Daerah KMM" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" required>
+                    <input type="text" x-model="formActivity.nama" maxlength="150" placeholder="Contoh: Pengajian Daerah KMM" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" required>
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Pilih Tanggal Kegiatan</label>
@@ -516,7 +502,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Tempat / Lokasi</label>
-                    <input type="text" x-model="formActivity.tempat" placeholder="Contoh: Masjid Agung / Zoom Meeting" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" required>
+                    <input type="text" x-model="formActivity.tempat" maxlength="150" placeholder="Contoh: Masjid Agung / Zoom Meeting" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-600 outline-none" required>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="showAddModal = false" class="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold">Batal</button>
@@ -528,7 +514,7 @@
         </div>
     </div>
 
-    <!-- MODAL: PRESENSI (ISIAN KOSONGAN TANPA NOL BAWAAN) -->
+    <!-- MODAL: PRESENSI (MAKSIMAL TOTAL 60) -->
     <div x-show="showPresensiModal" style="display: none;" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div @click.away="showPresensiModal = false" class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden p-6 space-y-4">
             <div>
@@ -541,18 +527,26 @@
                 <div class="grid grid-cols-3 gap-3">
                     <div class="bg-emerald-50/60 p-3 rounded-xl border border-emerald-200">
                         <label class="block text-xs font-bold text-emerald-800 mb-1.5 text-center">Hadir</label>
-                        <input type="number" min="0" inputmode="numeric" placeholder="0" x-model="formPresensi.hadir" class="w-full border border-emerald-300 bg-white rounded-lg p-2.5 text-center font-extrabold text-lg text-emerald-700 focus:ring-2 focus:ring-emerald-600 outline-none">
+                        <input type="number" min="0" max="60" step="1" inputmode="numeric" placeholder="0" x-model="formPresensi.hadir" class="w-full border border-emerald-300 bg-white rounded-lg p-2.5 text-center font-extrabold text-lg text-emerald-700 focus:ring-2 focus:ring-emerald-600 outline-none">
                     </div>
                     <div class="bg-amber-50/60 p-3 rounded-xl border border-amber-200">
                         <label class="block text-xs font-bold text-amber-800 mb-1.5 text-center">Izin</label>
-                        <input type="number" min="0" inputmode="numeric" placeholder="0" x-model="formPresensi.izin" class="w-full border border-amber-300 bg-white rounded-lg p-2.5 text-center font-extrabold text-lg text-amber-700 focus:ring-2 focus:ring-amber-500 outline-none">
+                        <input type="number" min="0" max="60" step="1" inputmode="numeric" placeholder="0" x-model="formPresensi.izin" class="w-full border border-amber-300 bg-white rounded-lg p-2.5 text-center font-extrabold text-lg text-amber-700 focus:ring-2 focus:ring-amber-500 outline-none">
                     </div>
                     <div class="bg-rose-50/60 p-3 rounded-xl border border-rose-200">
                         <label class="block text-xs font-bold text-rose-800 mb-1.5 text-center">Alfa</label>
-                        <input type="number" min="0" inputmode="numeric" placeholder="0" x-model="formPresensi.alfa" class="w-full border border-rose-300 bg-white rounded-lg p-2.5 text-center font-extrabold text-lg text-rose-700 focus:ring-2 focus:ring-rose-500 outline-none">
+                        <input type="number" min="0" max="60" step="1" inputmode="numeric" placeholder="0" x-model="formPresensi.alfa" class="w-full border border-rose-300 bg-white rounded-lg p-2.5 text-center font-extrabold text-lg text-rose-700 focus:ring-2 focus:ring-rose-500 outline-none">
                     </div>
                 </div>
-                <p class="text-[11px] text-slate-400 text-center">Biarkan kosong jika jumlahnya 0 (nol).</p>
+
+                <div class="flex items-center justify-between text-xs px-1">
+                    <span class="font-semibold text-slate-600">Total (Hadir + Izin + Alfa):</span>
+                    <span class="font-extrabold"
+                        :class="(sanitizeCount(formPresensi.hadir) + sanitizeCount(formPresensi.izin) + sanitizeCount(formPresensi.alfa)) > 60 ? 'text-rose-600' : 'text-emerald-700'"
+                        x-text="(sanitizeCount(formPresensi.hadir) + sanitizeCount(formPresensi.izin) + sanitizeCount(formPresensi.alfa)) + ' / 60'">
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-400 text-center"> Biarkan kosong jika jumlahnya 0 (nol).</p>
 
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" @click="showPresensiModal = false" class="px-4 py-2.5 border border-slate-300 text-slate-700 rounded-xl text-xs font-bold">Batal</button>
@@ -564,7 +558,6 @@
         </div>
     </div>
 
-    <!-- Load script.js -->
     <script src="script.js"></script>
 </body>
 </html>
