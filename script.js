@@ -1,7 +1,17 @@
 // ==========================================
 // URL WEB APP GOOGLE APPS SCRIPT ANDA
 // ==========================================
-const API_URL = "https://script.google.com/macros/s/AKfycbyo9oYoJNTAbbgFMzCnIHAc64V8g8Y2herSHjpEcFWLCs_xV3PB8tfKXU_1foBhL7RhHQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbz-OFiyRuTdlC3IxuuRLZVgyBC6hgBKfRQs2chq45MG8HTSl8utPC-rgL2kDr9NEXv6rA/exec";
+const MAX_PRESENSI_TOTAL = 60;
+
+function isTrustedGasUrl(urlStr) {
+    try {
+        const parsed = new URL(String(urlStr || "").trim());
+        return parsed.protocol === "https:" && parsed.hostname === "script.google.com" && parsed.pathname.includes("/macros/s/");
+    } catch (_) {
+        return false;
+    }
+}
 
 function appData() {
     return {
@@ -9,9 +19,10 @@ function appData() {
         submitting: false,
         activeTab: 'beranda',
         isAdmin: false,
+        adminToken: '',
         logoClickCount: 0,
         logoClickTimer: null,
-        
+
         showLoginModal: false,
         showAddModal: false,
         showPresensiModal: false,
@@ -22,7 +33,7 @@ function appData() {
         selectedActivity: null,
 
         monitoringFilterActId: 'all',
-        evalMode: 'kegiatan', // 'kegiatan' atau 'bulan'
+        evalMode: 'kegiatan',
         selectedEvalActivity: 'all',
         selectedEvalMonth: 'all',
 
@@ -34,19 +45,25 @@ function appData() {
         formPresensi: { hadir: '', izin: '', alfa: '' },
 
         initData() {
-            // Cek status login admin yang tersimpan di localStorage agar tidak perlu login ulang
-            if (localStorage.getItem('kmm_admin_logged_in') === 'true') {
+            const savedToken = sessionStorage.getItem('kmm_presensi_token');
+            if (savedToken && savedToken.length >= 16) {
+                this.adminToken = savedToken;
                 this.isAdmin = true;
             }
 
-            // Pulihkan pilihan Desa & Kelompok terakhir jika ada
             const savedDesa = localStorage.getItem('kmm_selected_desa');
             const savedKelompok = localStorage.getItem('kmm_selected_kelompok');
-            if (savedDesa) this.selectedDesa = savedDesa;
-            if (savedKelompok) this.selectedKelompok = savedKelompok;
+            if (typeof savedDesa === 'string') this.selectedDesa = savedDesa;
+            if (typeof savedKelompok === 'string') this.selectedKelompok = savedKelompok;
 
-            this.$watch('selectedDesa', val => localStorage.setItem('kmm_selected_desa', val));
-            this.$watch('selectedKelompok', val => localStorage.setItem('kmm_selected_kelompok', val));
+            this.$watch('selectedDesa', val => localStorage.setItem('kmm_selected_desa', String(val || '')));
+            this.$watch('selectedKelompok', val => localStorage.setItem('kmm_selected_kelompok', String(val || '')));
+
+            this.$watch('activeTab', tab => {
+                if (tab === 'evaluasi' && !this.isAdmin) {
+                    this.activeTab = 'beranda';
+                }
+            });
 
             window.addEventListener('keydown', (e) => {
                 if (e.ctrlKey && e.altKey && (e.key === 'm' || e.key === 'M')) {
@@ -55,7 +72,6 @@ function appData() {
                 }
             });
 
-            document.addEventListener('contextmenu', event => event.preventDefault());
             this.fetchServerData();
         },
 
@@ -71,7 +87,9 @@ function appData() {
         },
 
         get availableKelompok() {
-            return (this.selectedDesa && this.masterWilayah[this.selectedDesa]) ? this.masterWilayah[this.selectedDesa] : [];
+            return (this.selectedDesa && Array.isArray(this.masterWilayah[this.selectedDesa]))
+                ? this.masterWilayah[this.selectedDesa]
+                : [];
         },
 
         get filteredMonitoringActivities() {
@@ -81,56 +99,63 @@ function appData() {
 
         getTotalKelompokCount() {
             let total = 0;
-            for (let desa in this.masterWilayah) {
-                total += this.masterWilayah[desa].length;
+            for (const desa in this.masterWilayah) {
+                if (Array.isArray(this.masterWilayah[desa])) {
+                    total += this.masterWilayah[desa].length;
+                }
             }
             return total;
         },
 
-        // Mengonversi format tanggal ISO (2026-11-15T17:00:00.000Z) atau YYYY-MM-DD ke Hari, Tanggal Bulan Tahun
         formatTanggalIndo(val) {
             if (!val) return '';
             const strVal = String(val).trim();
-            
-            // Jika format ISO timestamp atau YYYY-MM-DD
+
             if (/^\d{4}-\d{2}-\d{2}/.test(strVal)) {
                 const dateObj = new Date(strVal);
                 if (!isNaN(dateObj.getTime())) {
                     const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
                     const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-                    
+
                     const hariStr = namaHari[dateObj.getDay()];
                     const tglStr = dateObj.getDate();
                     const bulanStr = namaBulan[dateObj.getMonth()];
                     const tahunStr = dateObj.getFullYear();
-                    
+
                     return `${hariStr}, ${tglStr} ${bulanStr} ${tahunStr}`;
                 }
             }
             return strVal;
         },
 
-        // Otomatis menghasilkan Nama Hari + Tanggal Indonesia saat admin memilih tanggal
         updateFormattedDate() {
             if (!this.formActivity.tanggalRaw) {
                 this.formActivity.waktu = '';
                 return;
             }
-            const [year, month, day] = this.formActivity.tanggalRaw.split('-').map(Number);
+            const parts = this.formActivity.tanggalRaw.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(n => !Number.isInteger(n))) {
+                this.formActivity.waktu = '';
+                return;
+            }
+            const [year, month, day] = parts;
             const dateObj = new Date(year, month - 1, day);
+            if (isNaN(dateObj.getTime())) {
+                this.formActivity.waktu = '';
+                return;
+            }
             const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
             const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-            
+
             const hariStr = namaHari[dateObj.getDay()];
             const bulanStr = namaBulan[dateObj.getMonth()];
             this.formActivity.waktu = `${hariStr}, ${day} ${bulanStr} ${year}`;
         },
 
-        // Ekstrak nama Bulan & Tahun dari string waktu kegiatan
         extractMonthYear(waktuStr) {
             if (!waktuStr) return 'Lainnya';
             const daftarBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-            for (let bln of daftarBulan) {
+            for (const bln of daftarBulan) {
                 if (waktuStr.includes(bln)) {
                     const yearMatch = waktuStr.match(/\b20\d{2}\b/);
                     return yearMatch ? `${bln} ${yearMatch[0]}` : bln;
@@ -147,21 +172,18 @@ function appData() {
             return Array.from(setBulan);
         },
 
-        // Filter data presensi untuk Tab Evaluasi
         get filteredEvalPresensi() {
             if (this.evalMode === 'kegiatan') {
                 if (this.selectedEvalActivity === 'all') return this.presensiList;
                 return this.presensiList.filter(p => String(p.kegiatanId) === String(this.selectedEvalActivity));
-            } else {
-                if (this.selectedEvalMonth === 'all') return this.presensiList;
-                const matchingActIds = this.activities
-                    .filter(act => this.extractMonthYear(act.waktu) === this.selectedEvalMonth)
-                    .map(act => String(act.id));
-                return this.presensiList.filter(p => matchingActIds.includes(String(p.kegiatanId)));
             }
+            if (this.selectedEvalMonth === 'all') return this.presensiList;
+            const matchingActIds = this.activities
+                .filter(act => this.extractMonthYear(act.waktu) === this.selectedEvalMonth)
+                .map(act => String(act.id));
+            return this.presensiList.filter(p => matchingActIds.includes(String(p.kegiatanId)));
         },
 
-        // Statistik Total & Persentase untuk Evaluasi
         get evalStats() {
             const list = this.filteredEvalPresensi;
             const hadir = list.reduce((sum, item) => sum + (Number(item.hadir) || 0), 0);
@@ -182,7 +204,6 @@ function appData() {
             };
         },
 
-        // Baris tabel rekapitulasi per kegiatan atau per bulan
         get evalTableRows() {
             if (this.evalMode === 'kegiatan') {
                 return this.activities.map(act => {
@@ -201,53 +222,79 @@ function appData() {
                         alfaPct: pct(alfa)
                     };
                 });
-            } else {
-                return this.availableMonths.map(bln => {
-                    const actIds = this.activities
-                        .filter(a => this.extractMonthYear(a.waktu) === bln)
-                        .map(a => String(a.id));
-                    const records = this.presensiList.filter(p => actIds.includes(String(p.kegiatanId)));
-                    const hadir = records.reduce((s, r) => s + (Number(r.hadir) || 0), 0);
-                    const izin = records.reduce((s, r) => s + (Number(r.izin) || 0), 0);
-                    const alfa = records.reduce((s, r) => s + (Number(r.alfa) || 0), 0);
-                    const total = hadir + izin + alfa;
-                    const pct = (v) => total > 0 ? ((v / total) * 100).toFixed(1) : '0.0';
-                    return {
-                        label: bln,
-                        kelompokCount: `${records.length} Laporan`,
-                        hadir, izin, alfa, total,
-                        hadirPct: pct(hadir),
-                        izinPct: pct(izin),
-                        alfaPct: pct(alfa)
-                    };
-                });
             }
+            return this.availableMonths.map(bln => {
+                const actIds = this.activities
+                    .filter(a => this.extractMonthYear(a.waktu) === bln)
+                    .map(a => String(a.id));
+                const records = this.presensiList.filter(p => actIds.includes(String(p.kegiatanId)));
+                const hadir = records.reduce((s, r) => s + (Number(r.hadir) || 0), 0);
+                const izin = records.reduce((s, r) => s + (Number(r.izin) || 0), 0);
+                const alfa = records.reduce((s, r) => s + (Number(r.alfa) || 0), 0);
+                const total = hadir + izin + alfa;
+                const pct = (v) => total > 0 ? ((v / total) * 100).toFixed(1) : '0.0';
+                return {
+                    label: bln,
+                    kelompokCount: `${records.length} Laporan`,
+                    hadir, izin, alfa, total,
+                    hadirPct: pct(hadir),
+                    izinPct: pct(izin),
+                    alfaPct: pct(alfa)
+                };
+            });
         },
 
         switchToEvaluasi() {
+            if (!this.isAdmin) return;
             this.activeTab = 'evaluasi';
             this.$nextTick(() => this.renderCharts());
         },
 
+        async postToApi(bodyObj) {
+            if (!isTrustedGasUrl(API_URL)) {
+                throw new Error("Konfigurasi URL API tidak valid.");
+            }
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(bodyObj)
+            });
+            if (!response.ok) {
+                throw new Error("Respons server tidak berhasil.");
+            }
+            return response.json();
+        },
+
         async fetchServerData() {
+            if (!isTrustedGasUrl(API_URL)) {
+                this.loading = false;
+                alert('URL API belum dikonfigurasi dengan aman.');
+                return;
+            }
             this.loading = true;
             try {
-                let response = await fetch(`${API_URL}?action=getData`);
-                let data = await response.json();
-                this.masterWilayah = data.masterWilayah || {};
-                
-                // Format waktu agar selalu tampil Hari, Tanggal Bulan Tahun
-                this.activities = (data.activities || []).map(act => ({
-                    ...act,
-                    waktu: this.formatTanggalIndo(act.waktu)
-                }));
-                
-                this.presensiList = data.presensi || [];
+                const response = await fetch(`${API_URL}?action=getData`, { cache: 'no-store' });
+                if (!response.ok) {
+                    throw new Error("Gagal mengambil data.");
+                }
+                const data = await response.json();
+                this.masterWilayah = (data && typeof data.masterWilayah === 'object' && data.masterWilayah !== null)
+                    ? data.masterWilayah
+                    : {};
+
+                this.activities = Array.isArray(data.activities)
+                    ? data.activities.map(act => ({
+                        ...act,
+                        waktu: this.formatTanggalIndo(act.waktu)
+                    }))
+                    : [];
+
+                this.presensiList = Array.isArray(data.presensi) ? data.presensi : [];
                 if (this.activeTab === 'evaluasi' && this.isAdmin) {
                     this.$nextTick(() => this.renderCharts());
                 }
             } catch (error) {
-                console.error('Gagal mengambil data:', error);
+                console.error('fetchServerData error:', error);
                 alert('Gagal terhubung ke database Google Sheets.');
             } finally {
                 this.loading = false;
@@ -255,62 +302,84 @@ function appData() {
         },
 
         async submitAdminLogin() {
+            if (this.submitting) return;
+            const pwd = String(this.adminPasswordInput || '').trim();
+            if (!pwd) {
+                alert('Password wajib diisi.');
+                return;
+            }
+            this.submitting = true;
             try {
-                let response = await fetch(API_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ action: 'verifyAdmin', password: this.adminPasswordInput })
-                });
-                let result = await response.json();
-                if (result.isValid) {
+                const result = await this.postToApi({ action: 'verifyAdmin', password: pwd });
+                if (result.isValid && result.token) {
                     this.isAdmin = true;
-                    // Simpan status login agar tidak perlu selalu login ulang
-                    localStorage.setItem('kmm_admin_logged_in', 'true');
+                    this.adminToken = String(result.token);
+                    sessionStorage.setItem('kmm_presensi_token', this.adminToken);
                     this.showLoginModal = false;
                     this.adminPasswordInput = '';
                     alert('Login Admin Berhasil!');
                 } else {
-                    alert('Password Salah!');
+                    alert(result.message || 'Password Salah!');
                 }
             } catch (error) {
+                console.error('submitAdminLogin error:', error);
                 alert('Terjadi kesalahan koneksi.');
+            } finally {
+                this.submitting = false;
             }
         },
 
         logoutAdmin() {
             this.isAdmin = false;
-            localStorage.removeItem('kmm_admin_logged_in');
+            this.adminToken = '';
+            sessionStorage.removeItem('kmm_presensi_token');
             this.activeTab = 'beranda';
         },
 
         openAddActivityModal() {
+            if (!this.isAdmin || !this.adminToken) return;
             this.formActivity = { nama: '', tanggalRaw: '', waktu: '', tempat: '' };
             this.showAddModal = true;
         },
 
         async saveNewActivity() {
+            if (!this.isAdmin || !this.adminToken) {
+                this.logoutAdmin();
+                this.showLoginModal = true;
+                return;
+            }
             if (!this.formActivity.waktu) {
                 this.updateFormattedDate();
             }
+            const nama = String(this.formActivity.nama || '').trim().slice(0, 150);
+            const tempat = String(this.formActivity.tempat || '').trim().slice(0, 150);
+            const waktu = String(this.formActivity.waktu || '').trim().slice(0, 100);
+
+            if (!nama || !waktu || !tempat) {
+                alert('Nama kegiatan, tanggal, dan tempat wajib diisi.');
+                return;
+            }
+
             this.submitting = true;
             try {
-                let response = await fetch(API_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ 
-                        action: 'addActivity', 
-                        payload: {
-                            nama: this.formActivity.nama,
-                            waktu: this.formActivity.waktu,
-                            tempat: this.formActivity.tempat
-                        } 
-                    })
+                const result = await this.postToApi({
+                    action: 'addActivity',
+                    token: this.adminToken,
+                    payload: { nama, waktu, tempat }
                 });
-                let result = await response.json();
                 if (result.success) {
                     this.showAddModal = false;
                     await this.fetchServerData();
                     alert('Kegiatan berhasil ditambahkan!');
+                } else if (result.code === 'UNAUTHORIZED') {
+                    this.logoutAdmin();
+                    this.showLoginModal = true;
+                    alert('Sesi admin habis. Silakan login ulang.');
+                } else {
+                    alert(result.message || 'Gagal menyimpan kegiatan.');
                 }
             } catch (error) {
+                console.error('saveNewActivity error:', error);
                 alert('Gagal menyimpan kegiatan.');
             } finally {
                 this.submitting = false;
@@ -318,13 +387,14 @@ function appData() {
         },
 
         openPresensiModal(act) {
+            if (!this.selectedDesa || !this.selectedKelompok) return;
             this.selectedActivity = act;
-            let existing = this.getPresensiRecord(act.id, this.selectedDesa, this.selectedKelompok);
+            const existing = this.getPresensiRecord(act.id, this.selectedDesa, this.selectedKelompok);
             if (existing) {
-                this.formPresensi = { 
-                    hadir: existing.hadir > 0 ? existing.hadir : '', 
-                    izin: existing.izin > 0 ? existing.izin : '', 
-                    alfa: existing.alfa > 0 ? existing.alfa : '' 
+                this.formPresensi = {
+                    hadir: existing.hadir > 0 ? existing.hadir : '',
+                    izin: existing.izin > 0 ? existing.izin : '',
+                    alfa: existing.alfa > 0 ? existing.alfa : ''
                 };
             } else {
                 this.formPresensi = { hadir: '', izin: '', alfa: '' };
@@ -332,29 +402,47 @@ function appData() {
             this.showPresensiModal = true;
         },
 
+        sanitizeCount(val) {
+            if (val === '' || val === null || val === undefined) return 0;
+            const num = Math.floor(Number(val));
+            if (!Number.isFinite(num) || num < 0) return 0;
+            return Math.min(num, MAX_PRESENSI_TOTAL);
+        },
+
         async submitPresensiData() {
+            if (this.submitting || !this.selectedActivity || !this.selectedDesa || !this.selectedKelompok) return;
+
+            const hadir = this.sanitizeCount(this.formPresensi.hadir);
+            const izin = this.sanitizeCount(this.formPresensi.izin);
+            const alfa = this.sanitizeCount(this.formPresensi.alfa);
+
+            if ((hadir + izin + alfa) > MAX_PRESENSI_TOTAL) {
+                alert(`Total Hadir, Izin, dan Alfa maksimal ${MAX_PRESENSI_TOTAL}.`);
+                return;
+            }
+
             this.submitting = true;
-            let payload = {
-                kegiatanId: this.selectedActivity.id,
-                desa: this.selectedDesa,
-                kelompok: this.selectedKelompok,
-                hadir: this.formPresensi.hadir === '' ? 0 : Number(this.formPresensi.hadir),
-                izin: this.formPresensi.izin === '' ? 0 : Number(this.formPresensi.izin),
-                alfa: this.formPresensi.alfa === '' ? 0 : Number(this.formPresensi.alfa)
+
+            const payload = {
+                kegiatanId: String(this.selectedActivity.id),
+                desa: String(this.selectedDesa).trim(),
+                kelompok: String(this.selectedKelompok).trim(),
+                hadir,
+                izin,
+                alfa
             };
 
             try {
-                let response = await fetch(API_URL, {
-                    method: 'POST',
-                    body: JSON.stringify({ action: 'submitPresensi', payload: payload })
-                });
-                let result = await response.json();
+                const result = await this.postToApi({ action: 'submitPresensi', payload });
                 if (result.success) {
                     this.showPresensiModal = false;
                     await this.fetchServerData();
                     alert('Presensi berhasil tersimpan!');
+                } else {
+                    alert(result.message || 'Gagal menyimpan presensi.');
                 }
             } catch (error) {
+                console.error('submitPresensiData error:', error);
                 alert('Gagal menyimpan presensi.');
             } finally {
                 this.submitting = false;
@@ -370,6 +458,7 @@ function appData() {
         },
 
         renderCharts() {
+            if (!this.isAdmin || typeof Chart === 'undefined') return;
             const stats = this.evalStats;
             const list = this.filteredEvalPresensi;
 
@@ -380,19 +469,19 @@ function appData() {
                     type: 'doughnut',
                     data: {
                         labels: [
-                            `Hadir (${stats.hadirPct}%)`, 
-                            `Izin (${stats.izinPct}%)`, 
+                            `Hadir (${stats.hadirPct}%)`,
+                            `Izin (${stats.izinPct}%)`,
                             `Alfa (${stats.alfaPct}%)`
                         ],
-                        datasets: [{ 
-                            data: [stats.hadir, stats.izin, stats.alfa], 
+                        datasets: [{
+                            data: [stats.hadir, stats.izin, stats.alfa],
                             backgroundColor: ['#059669', '#f59e0b', '#e11d48'],
                             borderWidth: 2,
                             borderColor: '#ffffff'
                         }]
                     },
-                    options: { 
-                        responsive: true, 
+                    options: {
+                        responsive: true,
                         maintainAspectRatio: false,
                         plugins: {
                             legend: { position: 'bottom' }
@@ -419,12 +508,12 @@ function appData() {
                             { label: 'Alfa', data: dataAlfaDesa, backgroundColor: '#e11d48', borderRadius: 4 }
                         ]
                     },
-                    options: { 
-                        responsive: true, 
-                        maintainAspectRatio: false, 
-                        scales: { 
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
                             x: { stacked: true },
-                            y: { stacked: true, beginAtZero: true } 
+                            y: { stacked: true, beginAtZero: true }
                         },
                         plugins: {
                             legend: { position: 'bottom' }
