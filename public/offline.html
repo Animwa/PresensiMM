@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tidak Terhubung - Presensi KMM</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      @media (prefers-color-scheme: dark) {
+        body { background: #020617; color: #f1f5f9; }
+        .card { background: #0f172a; border-color: #1e293b; }
+        p { color: #94a3b8; }
+      }
+      .card {
+        max-width: 380px;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 32px 24px;
+        text-align: center;
+      }
+      img { width: 64px; height: 64px; object-fit: contain; margin-bottom: 16px; }
+      h1 { font-size: 18px; margin: 0 0 8px; }
+      p { font-size: 14px; line-height: 1.5; color: #475569; margin: 0 0 20px; }
+      button {
+        background: #144875;
+        color: #ffffff;
+        border: 0;
+        border-radius: 10px;
+        padding: 10px 20px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img src="/icon/kmm-emblem.png" alt="Logo KMM" />
+      <h1>Koneksi Terputus</h1>
+      <p>Perangkat sedang tidak terhubung ke internet. Periksa jaringan Anda lalu muat ulang halaman.</p>
+      <button type="button" onclick="window.location.reload()">Coba Lagi</button>
+    </main>
+  </body>
+</html>

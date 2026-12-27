@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Soft, low-glare light theme palette */
+  --bg-canvas: #e6ebf1;
+  --bg-surface: #f2f5f8;
+  --bg-inset: #dde4ec;
+  --bg-hover: #e1e7ef;
+  --border-line: #c7d1de;
+  --border-subtle: #d5dde7;
+  --text-main: #1f2b3a;
+  --text-muted: #4c5d70;
+  --text-faint: #627386;
+
+  --kmm-navy: #1c5280;
+  --kmm-navy-deep: #153f64;
+  --kmm-accent: #1c5280;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.dark {
+  /* Soft, comfortable charcoal-slate dark theme (never pitch black) */
+  --bg-canvas: #1f2937;
+  --bg-surface: #283445;
+  --bg-inset: #222d3c;
+  --bg-hover: #303f53;
+  --border-line: #3b4b61;
+  --border-subtle: #334257;
+  --text-main: #e2e8f0;
+  --text-muted: #a8b7c9;
+  --text-faint: #8798ad;
+
+  --kmm-accent: #6aa9dc;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-inset: var(--bg-inset);
+  --color-hover: var(--bg-hover);
+  --color-line: var(--border-line);
+  --color-line-subtle: var(--border-subtle);
+  --color-ink: var(--text-main);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-faint: var(--text-faint);
+  --color-accent: var(--kmm-accent);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--bg-canvas);
+    color: var(--text-main);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  /* Tabular numbers everywhere metrics/tables appear */
+  .tabular-nums,
+  table td,
+  table th {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

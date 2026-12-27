@@ -1,0 +1,38 @@
+{
+  "id": "/",
+  "name": "Presensi Generus KMM Karanganyar Barat",
+  "short_name": "PresensiKMM",
+  "description": "Sistem presensi generus, evaluasi kegiatan, dan saran & usul KMM Daerah Karanganyar Barat.",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "start_url": "/",
+  "scope": "/",
+  "theme_color": "#0f3557",
+  "background_color": "#0f3557",
+  "icons": [
+    {
+      "src": "/icon/NE-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon/NE-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon/NE-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon/NE-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

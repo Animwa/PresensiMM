@@ -1,0 +1,27 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Google Apps Script & Backend Secrets (DO NOT PUSH)
+*.gs
+Code.gs
+gas/
+backend-gas/
+.env
+.env.*
+!.env.example
+*.local
+secrets.*
+
+# Local Documentation (DO NOT PUSH)
+README.local.md
+*.local.md
+
+# AI Studio & Unused Old Attachment Files (keep local only)
+.aistudio/
+public/assets/aistudio/
+Thumbs.db
+*.tmp
